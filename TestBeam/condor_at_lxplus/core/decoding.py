@@ -303,7 +303,7 @@ def merge_words(res):
     Optimized merge_words: Converts to NumPy array only once and prevents
     unnecessary memory copying during bitwise operations. (Optimization 1)
     """
-    if not res:
+    if len(res) == 0:
         return []
 
     arr0 = np.array(res[0::2], dtype=np.uint64)
@@ -314,8 +314,33 @@ def merge_words(res):
 
     empty_frame_mask = arr0 > 256
 
-    # Return as a standard python list to feed the generator nicely
-    return (arr0[empty_frame_mask] | (arr1[empty_frame_mask] << 32)).tolist()
+    return arr0[empty_frame_mask] | (arr1[empty_frame_mask] << 32)
+
+
+def _iter_words(words, chunk=1 << 20):
+    """Python ints of a uint64 array, converted one chunk at a time (a full .tolist() cost ~40 B per word)."""
+    for i in range(0, len(words), chunk):
+        yield from words[i:i + chunk].tolist()
+
+
+def _frame_from_cols(cols, dtype_map):
+    """pd.DataFrame(cols) -> ['board'] = elink // 4 -> drop elink -> astype(dtype_map, errors='ignore'), one column at a
+    time so each Python list is freed as soon as it is converted."""
+    if len({len(v) for v in cols.values()}) > 1:
+        raise ValueError('All arrays must be of the same length')
+    out = {}
+    elink = None
+    for k in list(cols):
+        s = pd.Series(cols.pop(k))
+        if k == 'elink':
+            elink = s
+            continue
+        out[k] = s.astype(dtype_map[k], errors='ignore') if k in dtype_map else s
+        del s
+    board = elink // 4
+    del elink
+    out['board'] = board.astype(dtype_map['board'], errors='ignore')
+    return pd.DataFrame(out)
 
 def extract_event_data(unpacked_data_list):
     """
@@ -417,27 +442,27 @@ def process_tamalero_outputs(input_files: list):
     print("Decode binary format to feather")
     print("="*35)
 
-    all_merged_data = []  # Changed name to reflect it's a flat list, not arrays
+    all_merged_data = []  # one uint64 array per input file
     print("\n[1/5] Reading and merging binary data...")
 
     for ifile in input_files:
         with open(ifile, 'rb') as f:
             bin_data = f.read()
-            # Fast binary unpacking
-            raw_data = struct.unpack(f'<{len(bin_data)//4}I', bin_data)
-            del bin_data
+            # uint32 view of the file (no copy); a tuple of Python ints cost ~10x the file size in RAM
+            raw_data = np.frombuffer(bin_data, dtype='<u4')
 
         # Merge data and add directly to our master flat list
-        all_merged_data.extend(merge_words(raw_data))
-        del raw_data
+        all_merged_data.append(np.asarray(merge_words(raw_data), dtype=np.uint64))
+        del raw_data, bin_data
 
+    all_merged_data = np.concatenate(all_merged_data) if all_merged_data else np.empty(0, dtype=np.uint64)
     print(f"  -> Total words merged: {len(all_merged_data):,}")
 
     print("\n[2/5] Initializing functional decoder...")
     fast_read_func = create_tamalero_decoder(format_dict)
 
     print("\n[3/5] Decoding stream and accumulating columns...")
-    unpacked_data_gen = (fast_read_func(x) for x in all_merged_data)
+    unpacked_data_gen = (fast_read_func(x) for x in _iter_words(all_merged_data))
     hit_cols, status_cols = extract_event_data(unpacked_data_gen)
 
     # Clean up the master list to free massive amounts of RAM
@@ -446,8 +471,22 @@ def process_tamalero_outputs(input_files: list):
     gc.collect()
 
     print("\n[4/5] Constructing initial DataFrames...")
-    hit_df = pd.DataFrame(hit_cols)
-    status_df = pd.DataFrame(status_cols)
+    hit_dtype_map = {
+        'evt': np.uint32, 'bcid': np.uint16, 'l1a_counter': np.uint16,
+        'ea': np.uint8, 'board': np.uint8,
+        'row': np.uint8, 'col': np.uint8,
+        'toa': np.uint16, 'tot': np.uint16, 'cal': np.uint16,
+    }
+    status_dtype_map_early = {
+        'evt': np.uint32, 'bcid': np.uint16, 'l1a_counter': np.uint16,
+        'sof': np.uint8, 'eof': np.uint8,
+        'full': np.uint8, 'any_full': np.uint8, 'global_full': np.uint8,
+        'chipid': np.uint16, 'status': np.uint8, 'hits': np.uint8, 'crc': np.uint8,
+        'board': np.uint8,
+    }
+    hit_df = _frame_from_cols(hit_cols, hit_dtype_map) if hit_cols['evt'] else pd.DataFrame(hit_cols)
+    gc.collect()
+    status_df = _frame_from_cols(status_cols, status_dtype_map_early) if status_cols['evt'] else pd.DataFrame(status_cols)
 
     del hit_cols
     del status_cols
@@ -456,8 +495,9 @@ def process_tamalero_outputs(input_files: list):
     print("\n[5/5] Downcasting and post-processing...")
     # --- Post-processing for Hit DataFrame ---
     if not hit_df.empty:
-        hit_df['board'] = hit_df['elink'] // 4
-        hit_df.drop(columns=['elink'], inplace=True)
+        if 'elink' in hit_df.columns:
+            hit_df['board'] = hit_df['elink'] // 4
+            hit_df.drop(columns=['elink'], inplace=True)
 
         dtype_map = {
             'evt': np.uint32, 'bcid': np.uint16, 'l1a_counter': np.uint16,
@@ -471,8 +511,9 @@ def process_tamalero_outputs(input_files: list):
 
     # --- Post-processing for Status DataFrame ---
     if not status_df.empty:
-        status_df['board'] = status_df['elink'] // 4
-        status_df.drop(columns=['elink'], inplace=True)
+        if 'elink' in status_df.columns:
+            status_df['board'] = status_df['elink'] // 4
+            status_df.drop(columns=['elink'], inplace=True)
 
         status_dtype_map = {
             'evt': np.uint32, 'bcid': np.uint16, 'l1a_counter': np.uint16,
