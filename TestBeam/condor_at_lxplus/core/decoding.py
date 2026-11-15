@@ -7,6 +7,9 @@ import numpy as np
 import pandas as pd
 import json
 import struct, time
+import io
+import re
+import bisect
 import argparse
 import gc # Import the garbage collector
 
@@ -492,6 +495,216 @@ def process_tamalero_outputs(input_files: list):
 
 ## --------------- Decoding Class -----------------------
 ## --------------------------------------
+## --------------- Byte-shift re-alignment of .bin event streams -----------------
+## --------------------------------------
+_EVENT_HEADER = re.compile(rb'(?=\xc3\xa3\xc3[\xa0-\xaf])')   # header word 0xc3a3c3aX, transmission byte order
+_CHANGE_PENALTY = 2   # filler words each change of word grid between two events costs
+
+
+def _filler_flags(stream, k):
+    """Filler flags of the whole words of stream on word grid k (the words starting at byte offset k mod 4): firmware
+    filler (top 16 bits 0x5555), idle filler (top 12 bits 0x556), clock filler (0x559)."""
+    n = max((len(stream) - k) // 4, 0)
+    flags = np.zeros(n, dtype=bool)
+    for i in range(0, n, 1 << 22):
+        m = min(1 << 22, n - i)
+        top = np.ndarray((m,), dtype='>u2', buffer=stream, offset=k + 4 * i, strides=(4,)).astype(np.uint16)
+        t = top >> 4
+        flags[i:i + m] = (top == 0x5555) | (t == 0x556) | (t == 0x559)
+    return flags
+
+
+def _range_sums(flags, j0, j1):
+    """The number of set flags in flags[j0[i]:j1[i]] for each i, 0 where j1[i] <= j0[i]. The ranges are increasing and
+    disjoint, and lie inside flags."""
+    out = np.zeros(len(j0), dtype=np.int64)
+    ok = np.flatnonzero(j1 > j0)
+    if len(ok):
+        idx = np.empty(2 * len(ok), dtype=np.int64)
+        idx[0::2], idx[1::2] = j0[ok], j1[ok]
+        if idx[-1] == len(flags):
+            idx = idx[:-1]
+        out[ok] = np.add.reduceat(flags, idx, dtype=np.int64)[0::2]
+    return out
+
+
+def _stretch_parts(flags, a, b, k_left, k_right):
+    """How to regroup stream[a:b], the bytes between two events, into words. Returns (parts, moved).
+
+    k_left and k_right are the word grids (byte offsets mod 4) of the events on either side, None at the start or the
+    end of the file; a file without events passes k_left=0. The stretch holds filler words on the true grid, which can
+    change one or more times inside it. The maximal runs of filler words on the four grids (flags, from _filler_flags)
+    are chosen in order to keep the most filler words, each change of grid costing _CHANGE_PENALTY words, including
+    the changes from the event on the left and to the event on the right. Consecutive chosen runs on one grid keep
+    everything between them. At a change the new grid starts at its first word after the last chosen run, and the 1-3
+    bytes between are dropped. A run on a new grid may also start up to 3 bytes before the end of the last chosen run,
+    where bytes were lost at the end of that run's last word: an idle filler cut after its first byte reads, with the
+    first 3 bytes of the clock filler after it, as a firmware filler (top 16 bits 0x5555). The new grid then starts at
+    the run, and those 1-3 bytes are read twice. The first chosen grid extends back to a, the last one forward to b.
+
+    parts are the (start, stop) byte ranges to keep, in order. Between events on the same grid, and at the ends of the
+    file, the stretch stays whole on the grid of its event (k_left, else k_right) unless the chosen runs keep more
+    filler words; moved says whether they did, and is True between events on different grids.
+    """
+    runs = []                                      # (stop byte, start byte, grid, filler words)
+    total = [0, 0, 0, 0]
+    for k in range(4):
+        j0, j1 = (a - k + 3) // 4, (b - k) // 4
+        if j1 <= j0:
+            continue
+        edges = np.flatnonzero(np.diff(flags[k][j0:j1], prepend=False, append=False))
+        s, e = edges[0::2], edges[1::2]
+        total[k] = int((e - s).sum())
+        first = k + 4 * j0
+        runs += zip((first + 4 * e).tolist(), (first + 4 * s).tolist(), [k] * len(s), (e - s).tolist())
+    runs.sort()
+    pen = _CHANGE_PENALTY
+    stops, upto = [], []                           # stops of the runs scored so far; the best (value, run) up to each
+    last = [None] * 4                              # the best (value, run) ending on each grid so far
+    prev = []
+    for i, (e, s, k, w) in enumerate(runs):
+        v, q = (0 if k_left in (None, k) else -pen), -1
+        if last[k] is not None and last[k][0] > v:
+            v, q = last[k]
+        j = bisect.bisect_right(stops, s + 3) - 1          # runs on other grids may overlap this one by 1-3 bytes
+        if j >= 0 and upto[j][0] - pen > v:
+            v, q = upto[j][0] - pen, upto[j][1]
+        prev.append(q)
+        last[k] = (v + w, i)
+        stops.append(e)
+        upto.append(last[k] if not upto or v + w > upto[-1][0] else upto[-1])
+    if k_right is None:
+        v, q = upto[-1] if upto and upto[-1][0] > 0 else (0, -1)
+    else:
+        v, q = (0 if k_left in (None, k_right) else -pen), -1
+        if last[k_right] is not None and last[k_right][0] > v:
+            v, q = last[k_right]
+        if upto and upto[-1][0] - pen > v:
+            v, q = upto[-1][0] - pen, upto[-1][1]
+    chain = []
+    while q >= 0:
+        chain.append(runs[q])
+        q = prev[q]
+    groups = [[k_left, a, a]] if k_left is not None else []       # [grid, start, stop]
+    for e, s, k, w in reversed(chain):
+        if groups and groups[-1][0] == k:
+            groups[-1][2] = e
+        else:
+            c = groups[-1][2] if groups else a
+            groups.append([k, min(c + (k - c) % 4, s), e])
+    if k_right is not None:
+        if groups and groups[-1][0] == k_right:
+            groups[-1][2] = b
+        else:
+            c = groups[-1][2] if groups else a
+            groups.append([k_right, c + (k_right - c) % 4, b])
+    elif groups:
+        groups[-1][2] = b - (b - groups[-1][0]) % 4
+    parts = [(lo, hi) for _, lo, hi in groups if hi > lo]
+    if k_left is not None and k_right is not None and k_left != k_right:
+        return parts, True
+    kd = k_left if k_left is not None else k_right
+    if v > total[kd]:
+        return parts, True
+    lo, hi = a + (kd - a) % 4, (b if k_right is not None else b - (b - kd) % 4)
+    return ([(lo, hi)] if hi > lo else []), False
+
+
+def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0b001011):
+    """Undo byte shifts in a .bin file of 32-bit words (the format DecodeBinary reads).
+
+    The file stores the DAQ's 32-bit words little-endian. In some files the words were cut from the DAQ byte stream
+    1, 2 or 3 bytes off the true word boundary, so no stored word matches the event header and nothing decodes; the
+    offset can change inside a file, also more than once between two events. Reversing the bytes of each stored word
+    gives the stream in transmission order. Every event is cut out of it at its own header and regrouped into words.
+    An event counts when its second word carries firmware_key in the top nibble and the word after its 40-bit payload
+    is an event trailer, the checks decode_files applies. A header may start up to 3 bytes before the end of the
+    previous event, where bytes were lost inside that event's trailer word; those bytes are then read twice.
+
+    The stretches between events, before the first, after the last, and in a file without events hold idle, clock and
+    firmware filler words, which show the offset there too. _stretch_parts regroups each one along the filler runs it
+    finds on the four word grids. A stretch between events at the same offset, or at an end of the file, stays whole
+    on the offset of its event (0 in a file without events) unless runs on other offsets keep more filler words, net
+    of _CHANGE_PENALTY per change.
+
+    Returns (data, stats). data is raw itself when every event starts on a word boundary and no stretch moved, so such
+    files decode exactly as before. stats: 'events_by_shift' (events found at byte offsets 0-3), 'stretches_cut'
+    (stretches cut at an offset change or moved off their default offset), 'rebuilt', 'bytes_dropped' (bytes of raw
+    left out of data).
+    """
+    nwords = len(raw) // 4
+    stream = np.frombuffer(raw, dtype='<u4', count=nwords).astype('>u4').tobytes()
+    events = []
+    end = 0
+    for match in _EVENT_HEADER.finditer(stream):
+        start = match.start()
+        if start < end - 3 or start + 12 > len(stream):
+            continue
+        second = int.from_bytes(stream[start + 4:start + 8], 'big')
+        if second >> 28 != firmware_key:
+            continue
+        n40 = (second >> 2) & 0x3ff
+        stop = start + 4 * (3 + -(-40 * n40 // 32))
+        if stop > len(stream) or int.from_bytes(stream[stop - 4:stop], 'big') >> 26 != trailer_pattern:
+            continue
+        events.append((start, stop))
+        end = stop
+    by_shift = [0, 0, 0, 0]
+    for start, _ in events:
+        by_shift[start % 4] += 1
+    stats = {'events_by_shift': by_shift, 'stretches_cut': 0, 'rebuilt': False, 'bytes_dropped': 0}
+    flags = [_filler_flags(stream, k) for k in range(4)]
+    if not events:
+        pieces, moved = _stretch_parts(flags, 0, len(stream), 0, None)
+        if not moved:
+            return raw, stats
+        stats['stretches_cut'] = 1
+    else:
+        ev = np.array(events, dtype=np.int64)
+        lo, hi = ev[:-1, 1], ev[1:, 0]                            # the stretches between events
+        k_lo, k_hi = lo % 4, hi % 4
+        special = {}                                              # stretch before event i -> its parts
+        for i in np.flatnonzero(k_lo != k_hi).tolist():
+            special[i + 1] = _stretch_parts(flags, int(lo[i]), int(hi[i]), int(k_lo[i]), int(k_hi[i]))[0]
+        for k in range(4):
+            sel = np.flatnonzero((k_lo == k) & (k_hi == k))
+            j0, j1 = (lo[sel] - k) // 4, (hi[sel] - k) // 4
+            sel = sel[_range_sums(flags[k], j0, j1) < j1 - j0]     # holding a word that is not a filler
+            other = sum(_range_sums(flags[g], (lo[sel] - g + 3) // 4, (hi[sel] - g) // 4) for g in range(4) if g != k)
+            for i in sel[other > 2 * _CHANGE_PENALTY].tolist():     # leaving grid k and coming back costs two changes
+                parts, moved = _stretch_parts(flags, int(lo[i]), int(hi[i]), k, k)
+                if moved:
+                    special[i + 1] = parts
+        head, head_moved = _stretch_parts(flags, 0, events[0][0], None, events[0][0] % 4)
+        tail, tail_moved = _stretch_parts(flags, events[-1][1], len(stream), events[-1][1] % 4, None)
+        stats['stretches_cut'] = len(special) + int(head_moved) + int(tail_moved)
+        if by_shift[0] == len(events) and stats['stretches_cut'] == 0:
+            return raw, stats
+        pieces = head
+        for i, (start, stop) in enumerate(events):
+            if i:
+                pieces += special.get(i, [(events[i - 1][1], start)])
+            pieces.append((start, stop))
+        pieces += tail
+    del flags
+    merged = []
+    for p, q in pieces:
+        if q <= p:
+            continue
+        if merged and merged[-1][1] == p:
+            merged[-1][1] = q
+        else:
+            merged.append([p, q])
+    out = b''.join(stream[p:q] for p, q in merged)
+    covered = reach = 0
+    for p, q in merged:
+        covered += max(q - max(p, reach), 0)
+        reach = max(reach, q)
+    stats['rebuilt'] = True
+    stats['bytes_dropped'] = len(raw) - covered
+    return np.frombuffer(out, dtype='>u4').astype('<u4').tobytes(), stats
+
+
 class DecodeBinary:
     def copy_dict_by_json(self, d):
         return json.loads(json.dumps(d))
@@ -858,8 +1071,18 @@ class DecodeBinary:
         self.filler_data = self.copy_dict_by_json(self.filler_data_template)
 
         decoding = False
+        self.realign_stats = []
         for ifile in self.files_to_process:
-            with open(file=ifile, mode='rb') as infile:
+            with open(file=ifile, mode='rb') as raw_file:
+                raw = raw_file.read()
+            aligned, stats = realign_event_stream(raw, self.firmware_key, self.trailer_pattern)
+            del raw
+            self.realign_stats.append((str(ifile), stats))
+            if stats['rebuilt']:
+                print(f"Realigned {ifile}: events at byte offsets 0-3: {stats['events_by_shift']}, "
+                      f"{stats['stretches_cut']} filler stretches cut or moved, {stats['bytes_dropped']} bytes dropped",
+                      flush=True)
+            with io.BytesIO(aligned) as infile:
                 while True:
                     in_data = infile.read(4)
                     # print(in_data)
