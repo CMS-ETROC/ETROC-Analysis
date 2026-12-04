@@ -312,9 +312,15 @@ def merge_words(res):
     len_cut = min(len(arr0), len(arr1))
     arr0, arr1 = arr0[:len_cut], arr1[:len_cut]
 
-    empty_frame_mask = arr0 > 256
+    # Keep a word if its lower half is above 256, if it is a data word (bit 39 of the 64-bit word, 0x80 in the
+    # upper half), or if it carries the end-of-frame flag (bit 49, 0x20000 in the upper half), which every
+    # trailer carries. A threshold on the lower half alone dropped zero-hit trailers and one-hit trailers whose
+    # CRC byte is 0 (lower half <= 256), and with them those packets and their hits. Dropped: empty FIFO entries
+    # (both halves zero) and stray trailer-shaped words with a small lower half and no flag, which would close
+    # packets early. Headers always have a lower half above 256.
+    keep = (arr0 > 256) | ((arr1 & np.uint64(0x20080)) != 0)
 
-    return arr0[empty_frame_mask] | (arr1[empty_frame_mask] << 32)
+    return arr0[keep] | (arr1[keep] << 32)
 
 
 def _iter_words(words, chunk=1 << 20):
