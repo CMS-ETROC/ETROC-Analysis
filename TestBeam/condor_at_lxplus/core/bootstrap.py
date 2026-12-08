@@ -62,6 +62,108 @@ GMM_REG_COVAR = 4.0
 KS_PMIN_DEFAULT = 1e-3     # see run_sample_analysis()
 KS_DMAX_DEFAULT = 0.03     # see run_sample_analysis()
 
+# --- Speed: the same Gaussian-mixture fit with less per-EM-step overhead ---
+# The fit is unchanged: same class, same parameters, same k-means initialisation
+# (hence the same random draws), same EM loop and stopping rule.  Only three hot
+# private steps of sklearn 1.2.2's GaussianMixture are replaced, for
+# covariance_type='full' on one feature (a pair's TOA difference), by code that
+# performs the same per-element floating-point operations:
+#  - precision Cholesky factor: LAPACK potrf of a 1x1 matrix is sqrt(c) and
+#    trtrs against the identity is 1/sqrt(c); the scipy cholesky/solve_triangular
+#    wrappers (validation, LAPACK lookup, np.eye) per component per EM step go;
+#  - log-density: the per-component np.dot loop on 1x1 factors is the elementwise
+#    product x*p - mu*p, broadcast over the components;
+#  - logsumexp: the body of scipy 1.10.1's logsumexp(a, axis=1) without its
+#    input-validation wrapper.
+# Anything else (other covariance types, more features, a non-positive or
+# non-finite covariance) goes to the sklearn originals, which raise as before.
+# The equivalence was checked on these library versions, the ones LCG_104a and
+# LCG_104d carry; with any other set the plain GaussianMixture is used.
+import scipy
+import sklearn
+
+FAST_GMM_VERSIONS = (('numpy', '1.23.5'), ('scipy', '1.10.1'), ('sklearn', '1.2.2'))
+FAST_GMM = (np.__version__, scipy.__version__, sklearn.__version__) == tuple(v for _, v in FAST_GMM_VERSIONS)
+if FAST_GMM:
+    from sklearn.mixture._gaussian_mixture import _compute_precision_cholesky, _compute_log_det_cholesky
+
+
+def _precision_cholesky_1d(covariances):
+    if covariances.shape[1:] != (1, 1) or not all(0.0 < c < np.inf for c in covariances.ravel().tolist()):
+        return _compute_precision_cholesky(covariances, 'full')
+    return 1.0 / np.sqrt(covariances)
+
+
+_NK_EPS = 10 * np.finfo(np.float64).eps   # sklearn adds 10*eps to every component's weight sum
+
+
+def _gaussian_parameters_1d(X, resp, reg_covar):
+    # == sklearn _estimate_gaussian_parameters(X, resp, reg_covar, 'full') for one
+    # feature: the same numpy calls on the same arrays, minus the per-call
+    # np.finfo lookup and the .flat iterator used to add reg_covar to a 1x1 matrix.
+    nk = resp.sum(axis=0) + _NK_EPS
+    means = np.dot(resp.T, X) / nk[:, np.newaxis]
+    covariances = np.empty((means.shape[0], 1, 1))
+    for k in range(means.shape[0]):
+        diff = X - means[k]
+        covariances[k] = np.dot(resp[:, k] * diff.T, diff) / nk[k]
+        covariances[k, 0, 0] += reg_covar
+    return nk, means, covariances
+
+
+def _logsumexp_rows(a):
+    # numpy's axis=1 max and sum over a short last axis are left folds over the
+    # columns, ((a0+a1)+a2) for the sum (checked bitwise on numpy 1.23.5); done
+    # column by column they give the same numbers ~10-30x faster.
+    a_max = a[:, 0].copy()
+    for j in range(1, a.shape[1]):
+        np.maximum(a_max, a[:, j], out=a_max)
+    a_max[~np.isfinite(a_max)] = 0
+    tmp = np.exp(a - a_max[:, np.newaxis])
+    s = tmp[:, 0].copy()
+    for j in range(1, a.shape[1]):
+        s += tmp[:, j]
+    # scipy wraps the log in errstate(divide='ignore'). Here numpy's default error state applies: s is 0 only
+    # for a row that is -inf throughout, which gives -inf as in scipy plus a RuntimeWarning, and warnings are
+    # filtered at the top of this module.
+    out = np.log(s)
+    out += a_max
+    return out
+
+
+class GaussianMixture1D(GaussianMixture):
+    """sklearn GaussianMixture; full-covariance, one-feature EM steps without wrapper overhead."""
+
+    def _fast(self, X):
+        return FAST_GMM and self.covariance_type == 'full' and X.shape[1] == 1 and X.dtype == np.float64
+
+    def _estimate_log_prob(self, X):
+        if not self._fast(X):
+            return super()._estimate_log_prob(X)
+        n_features = X.shape[1]
+        log_det = _compute_log_det_cholesky(self.precisions_cholesky_, 'full', n_features)
+        p = self.precisions_cholesky_[:, 0, 0]
+        log_prob = np.square(X * p - self.means_[:, 0] * p)
+        return -0.5 * (n_features * np.log(2 * np.pi) + log_prob) + log_det
+
+    def _estimate_log_prob_resp(self, X):
+        if not self._fast(X):
+            return super()._estimate_log_prob_resp(X)
+        weighted_log_prob = self._estimate_log_prob(X) + np.log(self.weights_)
+        log_prob_norm = _logsumexp_rows(weighted_log_prob)
+        log_resp = weighted_log_prob - log_prob_norm[:, np.newaxis]   # under='ignore' is numpy's default
+        return log_prob_norm, log_resp
+
+    def _m_step(self, X, log_resp):
+        if not self._fast(X):
+            return super()._m_step(X, log_resp)
+        self.weights_, self.means_, self.covariances_ = _gaussian_parameters_1d(X, np.exp(log_resp), self.reg_covar)
+        self.weights_ /= self.weights_.sum()
+        self.precisions_cholesky_ = _precision_cholesky_1d(self.covariances_)
+
+
+GMM_CLASS = GaussianMixture1D if FAST_GMM else GaussianMixture
+
 # --- Modular Logic: Data Filtering ---
 
 def apply_neighbor_cut(df: pd.DataFrame, requested_cols: list, logic: str):
@@ -138,8 +240,8 @@ def fit_gmm_and_get_fwhm(data: np.ndarray):
             # random_state intentionally left unseeded even under --reproducible: n_init=3
             # already does multi-restart to find a good fit, and pinning a seed here would
             # just lock in whichever local optimum that seed lands on rather than the best one.
-            gmm = GaussianMixture(n_components=n_comp, n_init=3, tol=GMM_TOL, max_iter=GMM_MAX_ITER,
-                                  reg_covar=GMM_REG_COVAR).fit(data_reshaped)
+            gmm = GMM_CLASS(n_components=n_comp, n_init=3, tol=GMM_TOL, max_iter=GMM_MAX_ITER,
+                            reg_covar=GMM_REG_COVAR).fit(data_reshaped)
             ks_score, ks_p = kstest(data_sorted, lambda x: calculate_gmm_cdf(x, gmm.weights_, gmm.means_, gmm.covariances_))
 
             x_range = np.linspace(data.min(), data.max(), 1000).reshape(-1, 1)
