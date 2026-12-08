@@ -65,6 +65,18 @@ def decode(tmp_path, name, data):
     return hits.reset_index(drop=True), filler.reset_index(drop=True)
 
 
+def decode_run(tmp_path, parts):
+    """The hits and fillers of the files holding `parts`, decoded in order as the files of one run."""
+    paths = []
+    for i, data in enumerate(parts):
+        paths.append(tmp_path / f'run_{i}.bin')
+        paths[-1].write_bytes(data)
+    dec = decoding.DecodeBinary(firmware_key=KEY, board_id=[BOARD] * 4, file_list=paths, save_nem=None,
+                                skip_fw_filler=True, skip_event_df=True, skip_crc_df=True)
+    hits, _, _, filler = dec.decode_files()
+    return hits.reset_index(drop=True), filler.reset_index(drop=True)
+
+
 def same_decode(tmp_path, raw, reference):
     """raw decodes to the same hits and fillers as the aligned stream `reference`; returns those."""
     hits_ref, filler_ref = decode(tmp_path, 'file_0.bin', stored(reference))
@@ -78,7 +90,8 @@ def test_aligned_file_comes_back_unchanged():
     raw = stored(stream_of(40))
     out, stats = decoding.realign_event_stream(raw, KEY)
     assert out is raw
-    assert stats == {'events_by_shift': [40, 0, 0, 0], 'stretches_cut': 0, 'rebuilt': False, 'bytes_dropped': 0}
+    assert stats == {'events_by_shift': [40, 0, 0, 0], 'stretches_cut': 0, 'rebuilt': False, 'bytes_dropped': 0,
+                     'carry': b''}
 
 
 def test_aligned_file_without_events_comes_back_unchanged():
@@ -117,6 +130,44 @@ def test_shifted_file_decodes_like_the_aligned_one(tmp_path, k):
     assert out == stored(s)
     hits, _ = same_decode(tmp_path, raw, s)
     assert len(hits) > 0
+
+
+def cuts_after_the_first_event(k, s):
+    """The stored-word boundaries of stored(k shift bytes + s) after its first event and the clock filler after it."""
+    first = k + len(stream_of(1))
+    return range(first + -first % 4, len(stored(b'\xab' * k + s)), 4)
+
+
+@pytest.mark.parametrize('k', [0, 1, 2, 3])
+def test_a_run_cut_into_two_files_decodes_like_one_file(tmp_path, k):
+    """The DAQ cuts a run into files at stored-word boundaries, inside events too; in a shifted run the word at the cut
+    has bytes in both files. Every cut once the first file holds an event (which shows the offset) decodes the same
+    hits and fillers as the uncut file."""
+    s = stream_of(5)
+    raw = stored(b'\xab' * k + s)
+    hits_ref, filler_ref = decode(tmp_path, 'file_0.bin', raw)
+    assert len(hits_ref) > 0
+    bad = []
+    for cut in cuts_after_the_first_event(k, s):
+        hits, filler = decode_run(tmp_path, [raw[:cut], raw[cut:]])
+        if not (hits.equals(hits_ref) and filler.equals(filler_ref)):
+            bad.append(cut)
+    assert bad == []
+
+
+@pytest.mark.parametrize('k', [0, 1, 2, 3])
+def test_the_carry_puts_the_word_at_the_cut_back_together(k):
+    """The first file leaves the bytes after its last whole word (4 - k in a run shifted by k = 1-3, none unshifted);
+    the second, read after them, realigns to the words that follow the first file's and reports its events at
+    offset k."""
+    s = stream_of(5)
+    raw = stored(b'\xab' * k + s)
+    for cut in cuts_after_the_first_event(k, s):
+        out_a, stats_a = decoding.realign_event_stream(raw[:cut], KEY)
+        assert stats_a['carry'] == bytes(reversed(raw[cut - 4:cut]))[4 - (4 - k) % 4:]   # stored little-endian
+        out_b, stats_b = decoding.realign_event_stream(raw[cut:], KEY, carry=stats_a['carry'])
+        assert out_a + out_b == stored(s)
+        assert stats_b['events_by_shift'][k] == sum(stats_b['events_by_shift'])
 
 
 def test_offset_change_between_two_events(tmp_path):

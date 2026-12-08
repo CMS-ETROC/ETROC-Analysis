@@ -657,7 +657,7 @@ def _stretch_parts(flags, a, b, k_left, k_right):
     return ([(lo, hi)] if hi > lo else []), False
 
 
-def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0b001011):
+def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0b001011, carry: bytes = b''):
     """Undo byte shifts in a .bin file of 32-bit words (the format DecodeBinary reads).
 
     The file stores the DAQ's 32-bit words little-endian. In some files the words were cut from the DAQ byte stream
@@ -674,13 +674,22 @@ def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0
     on the offset of its event (0 in a file without events) unless runs on other offsets keep more filler words, net
     of _CHANGE_PENALTY per change.
 
-    Returns (data, stats). data is raw itself when every event starts on a word boundary and no stretch moved, so such
-    files decode exactly as before. stats: 'events_by_shift' (events found at byte offsets 0-3), 'stretches_cut'
-    (stretches cut at an offset change or moved off their default offset), 'rebuilt', 'bytes_dropped' (bytes of raw
-    left out of data).
+    The files of a run are cut from one byte stream at stored-word boundaries, so in a shifted run the word that
+    crosses the cut has its first bytes at the end of one file and the rest at the start of the next; regrouping each
+    file alone would drop it from both. carry is what the previous file of the run left after its last whole word (its
+    stats['carry'], 0-3 bytes in transmission order); it is read before the first byte of raw, which puts that word
+    back together and keeps the next file on the grid the previous one ended on.
+
+    Returns (data, stats). data is raw itself when carry is empty, every event starts on a word boundary and no stretch
+    moved, so such files decode exactly as before. stats: 'events_by_shift' (events found at byte offsets 0-3 of raw),
+    'stretches_cut' (stretches cut at an offset change or moved off their default offset), 'rebuilt', 'bytes_dropped'
+    (bytes of carry and raw left out of data, the new carry included), 'carry' (the bytes after the last whole word of
+    data, for the next file of the run).
     """
     nwords = len(raw) // 4
     stream = np.frombuffer(raw, dtype='<u4', count=nwords).astype('>u4').tobytes()
+    if carry:
+        stream = carry + stream
     events = []
     end = 0
     for match in _EVENT_HEADER.finditer(stream):
@@ -698,14 +707,14 @@ def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0
         end = stop
     by_shift = [0, 0, 0, 0]
     for start, _ in events:
-        by_shift[start % 4] += 1
-    stats = {'events_by_shift': by_shift, 'stretches_cut': 0, 'rebuilt': False, 'bytes_dropped': 0}
+        by_shift[(start - len(carry)) % 4] += 1
+    stats = {'events_by_shift': by_shift, 'stretches_cut': 0, 'rebuilt': False, 'bytes_dropped': 0, 'carry': b''}
     flags = [_filler_flags(stream, k) for k in range(4)]
     if not events:
         pieces, moved = _stretch_parts(flags, 0, len(stream), 0, None)
-        if not moved:
+        if not moved and not carry:
             return raw, stats
-        stats['stretches_cut'] = 1
+        stats['stretches_cut'] = int(moved)
     else:
         ev = np.array(events, dtype=np.int64)
         lo, hi = ev[:-1, 1], ev[1:, 0]                            # the stretches between events
@@ -725,7 +734,7 @@ def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0
         head, head_moved = _stretch_parts(flags, 0, events[0][0], None, events[0][0] % 4)
         tail, tail_moved = _stretch_parts(flags, events[-1][1], len(stream), events[-1][1] % 4, None)
         stats['stretches_cut'] = len(special) + int(head_moved) + int(tail_moved)
-        if by_shift[0] == len(events) and stats['stretches_cut'] == 0:
+        if not carry and by_shift[0] == len(events) and stats['stretches_cut'] == 0:
             return raw, stats
         pieces = head
         for i, (start, stop) in enumerate(events):
@@ -748,7 +757,8 @@ def realign_event_stream(raw: bytes, firmware_key: int, trailer_pattern: int = 0
         covered += max(q - max(p, reach), 0)
         reach = max(reach, q)
     stats['rebuilt'] = True
-    stats['bytes_dropped'] = len(raw) - covered
+    stats['bytes_dropped'] = len(carry) + len(raw) - covered
+    stats['carry'] = stream[merged[-1][1] if merged else 0:]   # 0-3 bytes: the last part ends at the last whole word
     return np.frombuffer(out, dtype='>u4').astype('<u4').tobytes(), stats
 
 
@@ -1119,10 +1129,12 @@ class DecodeBinary:
 
         decoding = False
         self.realign_stats = []
+        carry = b''   # the files are consecutive pieces of one run, as the decoding state carried between them assumes
         for ifile in self.files_to_process:
             with open(file=ifile, mode='rb') as raw_file:
                 raw = raw_file.read()
-            aligned, stats = realign_event_stream(raw, self.firmware_key, self.trailer_pattern)
+            aligned, stats = realign_event_stream(raw, self.firmware_key, self.trailer_pattern, carry)
+            carry = stats['carry']
             del raw
             self.realign_stats.append((str(ifile), stats))
             if stats['rebuilt']:
