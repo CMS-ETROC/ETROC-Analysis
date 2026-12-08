@@ -1,0 +1,338 @@
+T3:
+  PT_LF7: &PT_LF7
+    name: ET2.01 LFoundry-7
+    short: PT_LF7
+    offset: 20
+    HV: 160
+    role: trig
+  PT_LF6: &PT_LF6
+    name: ET2.01 LFoundry-6
+    short: PT_LF6
+    offset: 20
+    HV: 150
+    role: ref
+  PT_LF9: &PT_LF9
+    name: ET2.01 LFoundry-9
+    short: PT_LF9
+    offset: 20
+    HV: 160
+    role: dut
+  PT_LF8: &PT_LF8
+    name: ET2.01 LFoundry-8
+    short: PT_LF8
+    offset: 20
+    HV: 140
+    role: extra
+
+F1:
+  PT_LF10: &PT_LF10
+    name: ETROC LFoundry-10
+    short: PT_LF10
+    offset: 20
+    HV: 230
+    role: extra
+  PT_LF12: &PT_LF12
+    name: ETROC LFoundry-12
+    short: PT_LF12
+    offset: 20
+    HV: 230
+    role: dut
+  PT_LF17: &PT_LF17
+    name: ETROC LFoundry-17
+    short: PT_LF17
+    offset: 20
+    HV: 230
+    role: ref
+  PT_LF18: &PT_LF18
+    name: ETROC LFoundry-18
+    short: PT_LF18
+    offset: 20
+    HV: 230
+    role: trig
+
+H2:
+  PT_IH18: &PT_IH18
+    name: ETROC HPK-18
+    short: PT_IH18
+    offset: 20
+    HV: 170
+    role: extra
+  PT_IH19: &PT_IH19
+    name: ETROC HPK-19
+    short: PT_IH19
+    offset: 20
+    HV: 170
+    role: ref
+  PT_IH21: &PT_IH21
+    name: ETROC HPK-21
+    short: PT_IH21
+    offset: 20
+    HV: 170
+    role: dut
+  PT_IH22: &PT_IH22
+    name: ETROC HPK-22
+    short: PT_IH22
+    offset: 20
+    HV: 170
+    role: trig
+
+H1:
+  PT_IH7: &PT_IH7
+    name: ETROC HPK-7
+    short: PT_IH7
+    offset: 20
+    HV: 180
+    role: extra
+  PT_IH11: &PT_IH11
+    name: ETROC HPK-11
+    short: PT_IH11
+    offset: 20
+    HV: 180
+    role: ref
+  PT_IH12: &PT_IH12
+    name: ETROC HPK-12
+    short: PT_IH12
+    offset: 20
+    HV: 180
+    role: dut
+  PT_IH13: &PT_IH13
+    name: ETROC HPK-13
+    short: PT_IH13
+    offset: 20
+    HV: 180
+    role: trig
+
+
+run1:
+  0: { <<: *PT_IH18, irrad: pre-irrad, note: 25cm off beam axis }
+  1: { <<: *PT_IH19, irrad: pre-irrad, note: 25cm off beam axis }
+  2: { <<: *PT_IH21, irrad: pre-irrad, note: 25cm off beam axis }
+  3: { <<: *PT_IH22, irrad: pre-irrad, note: 25cm off beam axis }
+
+run2:
+  0: { <<: *PT_IH18, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, irrad: pre-irrad, note: 17cm off beam axis }
+
+run4:
+  0: { <<: *PT_IH18, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+
+run5:
+  0: { <<: *PT_IH18, HV: 180, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, HV: 180, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, HV: 180, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, HV: 180, irrad: pre-irrad, note: 17cm off beam axis }
+
+run6:
+  0: { <<: *PT_IH18, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run1:
+  0: { <<: *PT_IH7,  irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run2:
+  0: { <<: *PT_IH7,  HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run4:
+  0: { <<: *PT_IH7,  HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run5:
+  0: { <<: *PT_IH7,  HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run6:
+  0: { <<: *PT_IH7,  HV: 110, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 110, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 110, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 110, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run7:
+  0: { <<: *PT_IH7,  HV: 190, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 190, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 190, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 190, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run8:
+  0: { <<: *PT_IH7,  HV: 90, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 90, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 90, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 90, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run9:
+  0: { <<: *PT_IH7,  HV: 90, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 90, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 90, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 90, irrad: pre-irrad, note: 17cm off beam axis }
+
+h1_run10:
+  0: { <<: *PT_IH7,  HV: 210, irrad: 0.3e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 210, irrad: 0.3e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 210, irrad: 0.3e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 210, irrad: 0.3e15, note: 17cm off beam axis }
+
+h1_run11:
+  0: { <<: *PT_IH7,  HV: 280, irrad: 0.3e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 280, irrad: 0.3e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 280, irrad: 0.3e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 280, irrad: 0.3e15, note: 17cm off beam axis }
+
+h1_run12:
+  0: { <<: *PT_IH7,  HV: 350, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 350, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 350, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 350, irrad: 0.9e15, note: 17cm off beam axis }
+
+h1_run13:
+  0: { <<: *PT_IH7,  HV: 390, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 390, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 390, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 390, irrad: 0.9e15, note: 17cm off beam axis }
+
+h1_run14:
+  0: { <<: *PT_IH7,  HV: 410, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 410, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 410, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 410, irrad: 0.9e15, note: 17cm off beam axis }
+
+h1_run15:
+  0: { <<: *PT_IH7,  HV: 380, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 380, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 380, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 380, irrad: 0.9e15, note: 17cm off beam axis }
+
+h1_run16:
+  0: { <<: *PT_IH7,  HV: 430, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 430, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 430, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 430, irrad: 1.5e15, note: 17cm off beam axis }
+
+h1_run17:
+  0: { <<: *PT_IH7,  HV: 400, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 400, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 400, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 400, irrad: 1.5e15, note: 17cm off beam axis }
+
+h1_run19:
+  0: { <<: *PT_IH7,  HV: 465, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_IH11, HV: 470, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_IH12, HV: 470, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_IH13, HV: 470, irrad: 1.5e15, note: 17cm off beam axis }
+
+f1_run1:
+  0: { <<: *PT_LF10, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run2:
+  0: { <<: *PT_LF10, HV: 240, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 240, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 240, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 240, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run4:
+  0: { <<: *PT_LF10, HV: 220, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 220, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 220, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 220, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run5:
+  0: { <<: *PT_LF10, HV: 210, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 210, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 210, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 210, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run6:
+  0: { <<: *PT_LF10, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 170, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run7:
+  0: { <<: *PT_LF10, HV: 240, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 240, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 240, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 240, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run8:
+  0: { <<: *PT_LF10, HV: 150, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 150, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 150, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 150, offset: 10, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run9:
+  0: { <<: *PT_LF10, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+
+f1_run10:
+  0: { <<: *PT_LF10, HV: 190, irrad: 0.3e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 190, irrad: 0.3e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 190, irrad: 0.3e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 190, irrad: 0.3e15, note: 17cm off beam axis }
+
+f1_run11:
+  0: { <<: *PT_LF10, HV: 260, irrad: 0.3e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 260, irrad: 0.3e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 260, irrad: 0.3e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 260, irrad: 0.3e15, note: 17cm off beam axis }
+
+f1_run12:
+  0: { <<: *PT_LF10, HV: 270, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 270, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 270, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 270, irrad: 0.9e15, note: 17cm off beam axis }
+
+f1_run13:
+  0: { <<: *PT_LF10, HV: 290, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 290, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 290, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 290, irrad: 0.9e15, note: 17cm off beam axis }
+
+f1_run14:
+  0: { <<: *PT_LF10, HV: 320, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 320, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 320, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 320, irrad: 0.9e15, note: 17cm off beam axis }
+
+f1_run15:
+  0: { <<: *PT_LF10, HV: 285, irrad: 0.9e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 285, irrad: 0.9e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 285, irrad: 0.9e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 285, irrad: 0.9e15, note: 17cm off beam axis }
+
+f1_run16:
+  0: { <<: *PT_LF10, HV: 310, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 310, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 310, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 310, irrad: 1.5e15, note: 17cm off beam axis }
+
+f1_run17:
+  0: { <<: *PT_LF10, HV: 265, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 265, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 265, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 265, irrad: 1.5e15, note: 17cm off beam axis }
+
+f1_run19:
+  0: { <<: *PT_LF10, HV: 350, irrad: 1.5e15, note: 17cm off beam axis }
+  1: { <<: *PT_LF12, HV: 350, irrad: 1.5e15, note: 17cm off beam axis }
+  2: { <<: *PT_LF17, HV: 350, irrad: 1.5e15, note: 17cm off beam axis }
+  3: { <<: *PT_LF18, HV: 350, irrad: 1.5e15, note: 17cm off beam axis }
