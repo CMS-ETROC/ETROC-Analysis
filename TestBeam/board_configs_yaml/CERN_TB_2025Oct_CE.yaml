@@ -76,3 +76,90 @@ run20:
   1: *PT-NH42
   2: *PT-NH41
   3: { <<: *PT-NH47, HV: 160 }
+
+# run25-run31 (dirs run_25 ... run_31). Log book: "Beginning of HV scan for HV ch2", ladder 220/210/200/190/180/170/
+# 160 V entered in its HV3 "(Ch 2)" column, i.e. board 2 (NH41); all other boards at 220 V, offset 20. The data put the
+# ladder on board 1 (NH42): board 1's ToT and hit fraction follow it, board 2 stays flat
+# (mapping/CERN_TB_2025Oct_CE_MAPPING.md). The ladder is entered on board 1, board 2 at 220 V. Boards and roles as in
+# runs 12-20.
+
+run25:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 220 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run26:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 210 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run27:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 200 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run28:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 190 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run29:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 180 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run30:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 170 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+run31:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 160 }
+  2: *PT-NH41
+  3: *PT-NH47
+
+# run32, run36-run38 (dirs run_32, run_36 ... run_38). All other boards at 220 V and offset 20; roles as in runs 12-20.
+# run32: log book "HV ch2" at 190 V, entered on board 1 as for runs 25-31, and offset 10 on Ch 2, entered on board 2.
+# The data agree: median ToT (10 decoded files, all hits) is 73 codes on board 1 and 124 on board 2, against 89-93 on
+# boards 0 and 3.
+# run36-run38: entered as logged, board 3 (NH47) at 160 V with offsets 10/8/6, all other boards at 220 V.
+# DOUBTFUL, do not use for bias studies: the decoded data do not behave as this log predicts (table in
+# mapping/CERN_TB_2025Oct_CE_MAPPING.md, per-board median ToT and hit fraction over 10 decoded files per run):
+# - board 0, logged at 220 V throughout, drops to a median ToT of 66/59/56 codes, against 93 in run32 measured the
+#   same way and 88-94 in runs 12-31; a drop like that is what a lower bias does (board 3's 160 V point in runs 12-20
+#   reads 57 codes);
+# - board 3 reads 124 codes in run36, the value board 2 reads in run32 at 220 V with the same offset 10;
+# - in run38 the trigger board (board 0) has a hit in only 72 % of the triggers, fewer than boards 1 and 2.
+# The cause is not known (where the 160 V went, temperature, or something else).
+# Runs 33-35 are on EOS but are not configured here.
+
+run32:
+  0: *PT-NH39
+  1: { <<: *PT-NH42, HV: 190 }
+  2: { <<: *PT-NH41, offset: 10 }
+  3: *PT-NH47
+
+run36:
+  0: *PT-NH39
+  1: *PT-NH42
+  2: *PT-NH41
+  3: { <<: *PT-NH47, HV: 160, offset: 10 }
+
+run37:
+  0: *PT-NH39
+  1: *PT-NH42
+  2: *PT-NH41
+  3: { <<: *PT-NH47, HV: 160, offset: 8 }
+
+run38:
+  0: *PT-NH39
+  1: *PT-NH42
+  2: *PT-NH41
+  3: { <<: *PT-NH47, HV: 160, offset: 6 }
