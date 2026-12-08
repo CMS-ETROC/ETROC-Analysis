@@ -115,6 +115,15 @@ run2:
   2: { <<: *PT_IH21, irrad: pre-irrad, note: 17cm off beam axis }
   3: { <<: *PT_IH22, irrad: pre-irrad, note: 17cm off beam axis }
 
+# run3: log book 160 V x4, trigger 2&4, 40 min; DAQ record mask 10 AND, offset 20,
+# 4 boards at elinks 0/4/8/12. In the raw stream 58.8 % of packets have no header (run2: 59.2 %), so results that
+# count packets (efficiencies, rates) are not usable for this run, as for run2.
+run3:
+  0: { <<: *PT_IH18, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
+
 run4:
   0: { <<: *PT_IH18, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
   1: { <<: *PT_IH19, HV: 160, irrad: pre-irrad, note: 17cm off beam axis }
@@ -132,6 +141,32 @@ run6:
   1: { <<: *PT_IH19, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
   2: { <<: *PT_IH21, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
   3: { <<: *PT_IH22, HV: 150, irrad: pre-irrad, note: 17cm off beam axis }
+
+# run7: log book 120 V x4, trigger 1&2&3&4, 1 h; DAQ record mask 15 AND, offset 20,
+# 4 boards at elinks 0/4/8/12. In the raw stream 72.1 % of packets have no header (run4: 71.8 %), so results that
+# count packets (efficiencies, rates) are not usable for this run, as for run4.
+run7:
+  0: { <<: *PT_IH18, HV: 120, irrad: pre-irrad, note: 17cm off beam axis }
+  1: { <<: *PT_IH19, HV: 120, irrad: pre-irrad, note: 17cm off beam axis }
+  2: { <<: *PT_IH21, HV: 120, irrad: pre-irrad, note: 17cm off beam axis }
+  3: { <<: *PT_IH22, HV: 120, irrad: pre-irrad, note: 17cm off beam axis }
+
+# run8, run9: kept at -25 C after the irradiation, 440 V, offset 20, DAQ firmware b5f11f6d;
+# folder names say 3e15pcm2, the log book Rad column 3e15. IH19 is not in the DAQ record (no elink 4; the log book says one board
+# is out of action), so 3 boards: IH18 elink 0 = board 0, IH21 elink 8 = board 2, IH22 elink 12 = board 3. The DAQ record has trigger mask 13
+# (IH18 AND IH21 AND IH22); the log book's trigger column says "4". IH19, the usual reference, is out, so IH18
+# (normally extra) is the reference.
+# In the raw stream 33-36 % of packets have no header and 10-11 % fail the CRC, so results that count packets
+# (efficiencies, rates) are not usable for these two runs.
+run8:
+  0: { <<: *PT_IH18, HV: 440, role: ref, irrad: 3e15, note: parked }
+  2: { <<: *PT_IH21, HV: 440, irrad: 3e15, note: parked }
+  3: { <<: *PT_IH22, HV: 440, irrad: 3e15, note: parked }
+
+run9:
+  0: { <<: *PT_IH18, HV: 440, role: ref, irrad: 3e15, note: parked }
+  2: { <<: *PT_IH21, HV: 440, irrad: 3e15, note: parked }
+  3: { <<: *PT_IH22, HV: 440, irrad: 3e15, note: parked }
 
 h1_run1:
   0: { <<: *PT_IH7,  irrad: pre-irrad, note: 17cm off beam axis }

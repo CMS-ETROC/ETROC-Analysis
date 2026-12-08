@@ -69,6 +69,13 @@ run5:
   <<: *run_common
   0: { <<: *PT-LF2, HV: 220 }
 
+# run6: Ch3 was removed from the DAQ (log book), so 3 boards; Ch0 220 V. Board 3 (PT-NH24, the usual reference) is
+# out, so PT-NH23 (board 2, normally extra) is the reference.
+run6:
+  0: { <<: *PT-LF2, HV: 220 }
+  1: *PT-LF3
+  2: { <<: *PT-NH23, role: ref }
+
 run_new: &run_new
   0: *PT-LF2
   1: *PT-LF3
@@ -84,5 +91,15 @@ run8:
   0: { <<: *PT-LF2, HV: 230 }
 
 run9:
+  <<: *run_new
+  0: { <<: *PT-LF2, HV: 210 }
+
+# run10 (log book: 'Please combine with Run 9') and run11: run9's boards, Ch0 210 V (log book HV Ch0: 210 V in run1
+# and run9-run11)
+run10:
+  <<: *run_new
+  0: { <<: *PT-LF2, HV: 210 }
+
+run11:
   <<: *run_new
   0: { <<: *PT-LF2, HV: 210 }

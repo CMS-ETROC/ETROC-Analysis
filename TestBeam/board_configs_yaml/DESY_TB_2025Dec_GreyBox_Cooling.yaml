@@ -202,6 +202,12 @@ run04:
         y: 0
         z: 1
   3: *PT_IH22
+# Runs 07-09, 14-16, 19-20 and 24-45: board 1 (IH18) is the trigger, board 3 (IH22) the reference. In each of these
+# runs board 1 has a hit in 99.68-99.71 % of the triggers, the folder names carry -0x2 and the log book's trigger
+# setting is 0x2 (bit 1 = board 1). Runs 01-04 (trigger board 3) and 47-48 (trigger board 0) keep their roles as
+# entered. Runs 21 and 22: the trigger record also says board 1, but boards 1-3 have a hit in at most 0.7 % of the
+# triggers (board 0 in about half; run22 "No useful data" in the log book), so they hold no usable telescope data;
+# their roles are left as entered and they are not for analysis.
 run07:
   0:
     <<: *PT_NH47
@@ -217,6 +223,7 @@ run07:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -237,7 +244,9 @@ run07:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run08:
   0:
     <<: *PT_NH47
@@ -252,6 +261,7 @@ run08:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -272,7 +282,9 @@ run08:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run09:
   0:
     <<: *PT_NH47
@@ -288,6 +300,7 @@ run09:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -308,7 +321,9 @@ run09:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run14:
   0:
     <<: *PT_NH47
@@ -324,6 +339,7 @@ run14:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -344,7 +360,9 @@ run14:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run15:
   0:
     <<: *PT_NH47
@@ -360,6 +378,7 @@ run15:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -380,7 +399,9 @@ run15:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run16:
   0:
     <<: *PT_NH47
@@ -396,6 +417,7 @@ run16:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -416,7 +438,9 @@ run16:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run19:
   0:
     <<: *PT_NH47
@@ -432,6 +456,7 @@ run19:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -452,7 +477,9 @@ run19:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run20:
   0:
     <<: *PT_NH47
@@ -468,6 +495,7 @@ run20:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -488,7 +516,9 @@ run20:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run21:
   0:
     <<: *PT_NH47
@@ -579,6 +609,7 @@ run24: &run24
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -599,7 +630,9 @@ run24: &run24
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run25: *run24
 run26: *run24
 run27:
@@ -618,6 +651,7 @@ run27:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -638,7 +672,9 @@ run27:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run28:
   0:
     <<: *PT_NH47
@@ -655,6 +691,7 @@ run28:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -675,7 +712,9 @@ run28:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run29:
   0:
     <<: *PT_NH47
@@ -692,6 +731,7 @@ run29:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -712,7 +752,9 @@ run29:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run30:
   0:
     <<: *PT_NH47
@@ -728,6 +770,7 @@ run30:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -748,7 +791,9 @@ run30:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run31:
   0:
     <<: *PT_NH47
@@ -765,6 +810,7 @@ run31:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -785,7 +831,9 @@ run31:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run32:
   0:
     <<: *PT_NH47
@@ -802,6 +850,7 @@ run32:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -822,7 +871,9 @@ run32:
         x: 0
         y: 0
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run33:
   0:
     <<: *PT_NH47
@@ -839,6 +890,7 @@ run33:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -859,7 +911,9 @@ run33:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run34:
   0:
     <<: *PT_NH47
@@ -876,6 +930,7 @@ run34:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -896,7 +951,9 @@ run34:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run35:
   0:
     <<: *PT_NH47
@@ -913,6 +970,7 @@ run35:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -933,7 +991,9 @@ run35:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run36:
   0:
     <<: *PT_NH47
@@ -950,6 +1010,7 @@ run36:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -970,7 +1031,9 @@ run36:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run37:
   0:
     <<: *PT_NH47
@@ -987,6 +1050,7 @@ run37:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1007,7 +1071,9 @@ run37:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run38:
   0:
     <<: *PT_NH47
@@ -1024,6 +1090,7 @@ run38:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1044,7 +1111,9 @@ run38:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run39:
   0:
     <<: *PT_NH47
@@ -1061,6 +1130,7 @@ run39:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1081,7 +1151,9 @@ run39:
         x: -0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run40:
   0:
     <<: *PT_NH47
@@ -1098,6 +1170,7 @@ run40:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1118,7 +1191,9 @@ run40:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run41:
   0:
     <<: *PT_NH47
@@ -1135,6 +1210,7 @@ run41:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1155,7 +1231,9 @@ run41:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run42:
   0:
     <<: *PT_NH47
@@ -1172,6 +1250,7 @@ run42:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1192,7 +1271,9 @@ run42:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run43:
   0:
     <<: *PT_NH47
@@ -1209,6 +1290,7 @@ run43:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1229,7 +1311,9 @@ run43:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run44:
   0:
     <<: *PT_NH47
@@ -1246,6 +1330,7 @@ run44:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1266,7 +1351,9 @@ run44:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run45:
   0:
     <<: *PT_NH47
@@ -1283,6 +1370,7 @@ run45:
         z: 4
   1:
     <<: *PT_IH18
+    role: trig
     transformation:
       rotation:
         x: 180
@@ -1303,7 +1391,9 @@ run45:
         x: 0.02
         y: 0.02
         z: 1
-  3: *PT_IH22
+  3:
+    <<: *PT_IH22
+    role: ref
 run47:
   0:
     <<: *PT_NH47

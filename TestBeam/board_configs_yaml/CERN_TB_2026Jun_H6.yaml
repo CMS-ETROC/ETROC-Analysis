@@ -1,0 +1,117 @@
+# CERN SPS H6, 6-9 June 2026. Raw data: /eos/uscms/store/user/lpcmtdstudies/CERN_tb_data_Jun2026/
+# Board index = elink_id / 4 in each run's run_metadata.yaml (elink 0, 4, 8, 12); chips and roles as in
+# CERN_TB_H6_2026April_CELip.yaml (NH34 ref, NH36 extra, NH37 trig, ET2.03 DUT on board 0). The trigger
+# is board 3 in every run (trigger_config.enable_mask: 8, logic AND).
+# HV: the |hv| of each chip's run_metadata.yaml entry (runs 045 and 051 record negative values); offset:
+# threshold_offset (20 on every chip of every run). L1A_Delay is 501 on every chip of every run. The
+# metadata record no power_mode or gain_mode. No angle is recorded; normal incidence is assumed.
+# The directory names (in the comment above each block) read DUT<a>V_<b>V. Read as a = board 3 and b = boards 0-2
+# they match the metadata in runs 029, 031, 035 and 051; read as a = board 0 and b = boards 1-3 in runs 035, 036,
+# 045, 049 and 051; neither reading matches runs 033, 034 and 037. The HV here is the metadata's in every run;
+# where name and metadata disagree it is not established which is right. run_054's metadata reads 0 V on every chip,
+# so its HV comes from the name under the second reading (DUT 230, the other three 220), unverified.
+# These are all the run folders in the copy of the data; run_037f_..._mergedRun35 (runs 35 and 37 merged, no
+# metadata) is not configured.
+PT_NH57: &PT_NH57
+  name: ET2.03 PacTech NH57
+  short: PT_NH57
+  offset: 20
+  HV: 220
+  role: dut
+PT_NH69: &PT_NH69
+  name: ET2.03 PacTech NH69
+  short: PT_NH69
+  offset: 20
+  HV: 220
+  role: dut
+PT_NH73: &PT_NH73
+  name: ET2.03 PacTech NH73
+  short: PT_NH73
+  offset: 20
+  HV: 230
+  role: dut
+PT_NH34: &PT_NH34
+  name: ET2.01 PacTech NH34
+  short: PT_NH34
+  offset: 20
+  HV: 220
+  role: ref
+PT_NH36: &PT_NH36
+  name: ET2.01 PacTech NH36
+  short: PT_NH36
+  offset: 20
+  HV: 220
+  role: extra
+PT_NH37: &PT_NH37
+  name: ET2.01 PacTech NH37
+  short: PT_NH37
+  offset: 20
+  HV: 220
+  role: trig
+
+# run_029_beam_20260606_PhysicsRunDUT220V_180V_All
+run029:
+  0: { <<: *PT_NH57, HV: 180 }
+  1: { <<: *PT_NH34, HV: 180 }
+  2: { <<: *PT_NH36, HV: 180 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_031_beam_20260606_PhysicsRunDUT220V_190V_All
+run031:
+  0: { <<: *PT_NH57, HV: 190 }
+  1: { <<: *PT_NH34, HV: 190 }
+  2: { <<: *PT_NH36, HV: 190 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_033_beam_20260607_PhysicsRunDUT220V_200V_All
+run033:
+  0: { <<: *PT_NH57, HV: 200 }
+  1: { <<: *PT_NH34, HV: 200 }
+  2: { <<: *PT_NH36, HV: 200 }
+  3: { <<: *PT_NH37, HV: 230 }
+# run_034_beam_20260607_PhysicsRunDUT220V_210V_All (name says 210, metadata 200)
+run034:
+  0: { <<: *PT_NH57, HV: 200 }
+  1: { <<: *PT_NH34, HV: 200 }
+  2: { <<: *PT_NH36, HV: 200 }
+  3: { <<: *PT_NH37, HV: 230 }
+# run_035_beam_20260607_PhysicsRunDUT220V_220V_All
+run035:
+  0: { <<: *PT_NH57, HV: 220 }
+  1: { <<: *PT_NH34, HV: 220 }
+  2: { <<: *PT_NH36, HV: 220 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_036_beam_20260607_PhysicsRunDUT220V_230V_All
+run036:
+  0: { <<: *PT_NH57, HV: 220 }
+  1: { <<: *PT_NH34, HV: 230 }
+  2: { <<: *PT_NH36, HV: 230 }
+  3: { <<: *PT_NH37, HV: 230 }
+# run_037_beam_20260607_PhysicsRunDUT220V_220V_All (has a broken_beam/ subdirectory)
+run037:
+  0: { <<: *PT_NH57, HV: 220 }
+  1: { <<: *PT_NH34, HV: 230 }
+  2: { <<: *PT_NH36, HV: 230 }
+  3: { <<: *PT_NH37, HV: 230 }
+# run_045_beam_20260608_PhysicsRunDUT180V_220V_All (metadata note: PhysicsRunDUT180V_200V_All)
+run045:
+  0: { <<: *PT_NH69, HV: 180 }
+  1: { <<: *PT_NH34, HV: 220 }
+  2: { <<: *PT_NH36, HV: 220 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_049_beam_20260608_PhysicsRunDUT230V_220V_All
+run049:
+  0: { <<: *PT_NH69, HV: 230 }
+  1: { <<: *PT_NH34, HV: 220 }
+  2: { <<: *PT_NH36, HV: 220 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_051_beam_20260609_PhysicsRunDUT220V_220V_All
+run051:
+  0: { <<: *PT_NH69, HV: 220 }
+  1: { <<: *PT_NH34, HV: 220 }
+  2: { <<: *PT_NH36, HV: 220 }
+  3: { <<: *PT_NH37, HV: 220 }
+# run_054_beam_20260609_PhysicsRunDUT230V_220V_All (metadata hv 0.0 everywhere; HV from the name)
+run054:
+  0: { <<: *PT_NH73, HV: 230 }
+  1: { <<: *PT_NH34, HV: 220 }
+  2: { <<: *PT_NH36, HV: 220 }
+  3: { <<: *PT_NH37, HV: 220 }
