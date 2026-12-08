@@ -41,14 +41,18 @@ counts runs whose step-8 extract was verified; "quoted" counts runs with a full-
 | CERN SPS Jul 2026 | `cern_jul2026` | `CERN_tb_data_Jul2026` | `.dat` | 1 | 1 |
 
 That is 308 runs through step 8 and 117 quoted. Each campaign's first quoted run is its pilot; the others wait for
-their turn at step 9 (section 2). Notes on single rows:
+their turn at step 9 (section 2). 39 of the 117 are first quotes that stand until their replacements exist: the 26
+DESY May 2025 quotes from a decode without the realignment (4.1), and 13 runs of Oct 2025 suitcase, Oct 2025 CE and
+Jun 2026 that lost step-12 jobs to the 2-day limit (section 2). Before the full-statistics chains, a subset pass
+(the first few merged files of each run, `production/chains/chain_sub.sh`, folders `final_<run>_sub`) gave early
+numbers; nothing in this note comes from it. Notes on single rows:
 
 - Grey box: 30 runs went through steps 4-8 a second time with the trigger board taken from the data (board 1 in the
   data, board 3 in the original config), under the key `desy_dec2025_greybox_t1`.
 - Sep 2025 CE: runs 9 and 10 have no beam through the telescope (hit fraction on boards 1-3 at most 1.1 %) and are
   not chained.
 - Oct 2025 CE: runs 36-38 are not quoted yet; their logged HV does not match the ToT of the boards (see the comment in
-  `CERN_TB_2025Oct_CE.yaml`).
+  `CERN_TB_2025Oct_CE.yaml`, PR #19).
 - Black box: nine quotes from an earlier pilot are not counted (made on a decode since redone, or on run folders
   outside the run list).
 
@@ -85,7 +89,7 @@ Paths of the form `production/...` are under `submit/lpc/production/` (PR #21), 
 - After the extract is verified, the run's per-file hits and merged files are removed
   (`production/stage1/clear_after_extract.py`). The raw files are kept.
 
-Oct 2025 CE runs 12-31, Oct 2025 suitcase, Jun 2026 and a first pass of DESY May 2025 went through steps 4-8 in early
+Oct 2025 CE runs 12-20 and 25-31, Oct 2025 suitcase, Jun 2026 and a first pass of DESY May 2025 went through steps 4-8 in early
 November, before the daemon existed, with the same submit scripts and step settings run by simpler drivers
 (`production/helpers/` holds the ones that were kept).
 
@@ -113,7 +117,7 @@ campaign's re-quote (4.1).
 ## 3. Which version of each script ran
 
 The production checkouts are kept as branches `lpc-production-2026-12-08` (steps 4-8) and
-`lpc-production-chains-2026-12-08` (steps 9-13) in the analysis LPC repository. Each step file was compared with the
+`lpc-production-chains-2026-12-08` (steps 9-13) in the analysis's own repository on LPC, not on GitHub. Each step file was compared with the
 history of main (blob by blob):
 
 | Step | File | Version that ran | Against main (719422d1) |
@@ -121,7 +125,7 @@ history of main (blob by blob):
 | 4 | `core/decoding.py` | three versions over time, below | PR #18 |
 | 6, 7b | `core/path_finder.py`, `utils/telescope_diagnostics.py` | main at b3c2949d | main adds f5c0d86f (`--apply_alignment`, off unless asked) |
 | 8 | `core/extract_events_by_path.py` | main at de3b1fbc plus track-table slicing (from 2026-11-12) | main bounds memory its own way (9a587333, batches of 100 tracks); the slicing gives byte-identical output, 4.4 |
-| 10 | `core/apply_tdc_cuts.py` | PR #20 at bc6a9b10 | main plus the empty-file guard |
+| 10 | `core/apply_tdc_cuts.py` | PR #20 at bc6a9b10 from 2026-12-01; main's before | main plus the empty-file guard, which only changes what happens when every row of a track file is cut |
 | 12 | `core/bootstrap.py` | PR #20's mixture fit, without its version check | same results as main's fit (4.5); default `--minimum_nevt` 100, main 300 (the chains pass 100) |
 | 12 | `core/twc_solver.py` | main at ac97d8d6 | main adds e2bde492 (streams the time-walk design to save memory; not bit-identical; not measured on these data) |
 | 13b | `utils/quote_resolution.py` | main at ac97d8d6 | main adds 1190dea7 (central-hit offset), 2a12e3ae (thresholds), f5c0d86f; 4.6 |
@@ -132,7 +136,7 @@ output was checked identical before it went in.
 
 | From | Decoder | Runs decoded with it |
 |---|---|---|
-| start | the analysis branch's `decoding.py` | the early-November runs above, DESY Dec 2025 black box (43), grey box (35 of 37) |
+| start | main's decoder at 76a5fff1 | the early-November runs above, DESY Dec 2025 black box (43), grey box (35 of 37) |
 | 2026-11-14, 19:49 CST | plus the byte-shift realignment (PR #18) | every other run of section 1, among them all 27 DESY May 2025 runs again |
 | 2026-12-04, 16:46 CST | plus the trailer rule (PR #18 at ce07eae5) | 25 runs (20 grey-box `_t1`, IRRAD Mar 2026 H2 runs 3, 7, 8, 9, Jul 2025 rack run6), none quoted yet; the re-decode of section 5 |
 
@@ -144,8 +148,8 @@ files, which never happened here (4.3).
 
 ### 4.1 Byte-shifted `.bin` files (PR #18)
 
-In some Constellation `.bin` files the event stream starts 1-3 bytes into the file. The README's decoder reads 4-byte
-words from byte 0, so it misses every event at another offset. The realignment finds the events at each offset. Share
+In some Constellation `.bin` files the event stream, or a stretch of it, sits 1-3 bytes off the 4-byte grid. The
+README's decoder reads 4-byte words from byte 0, so it misses every event off the grid. The realignment finds the events at each offset. Share
 of events at offsets 1-3, read from the decode logs of the re-decode (section 5), every completed run:
 
 | Campaign | Runs | Raw files | Events | At offsets 1-3 |
@@ -162,8 +166,7 @@ each) put 25 % (Mar) and 28 % (May) of the event bytes in shifted files; there t
 so the lost events may not be a random sample.
 
 So the 26 DESY May 2025 quotes from the first pass miss the events of the shifted files, about 28 % of the event
-bytes. All 27 runs were
-decoded again with the realignment in steps 4-8 and are being quoted again (1 done by 2026-12-08). The Oct 2025
+bytes. All 27 runs were decoded again with the realignment in steps 4-8 and are being quoted again (1 done by 2026-12-08). The Oct 2025
 suitcase quotes, also from a decode without the realignment, miss about 0.002 % of the events.
 
 ### 4.2 The trailer rule (PR #18)
@@ -173,7 +176,7 @@ The KCU105 `.dat` decoder dropped "padding" words by value (low 32 bits at most 
 packet whose CRC byte is 0 (1 in 256).
 The new rule keeps a word if its low half is above 256, if it is a data word, or if it carries the end-of-frame flag.
 
-- Hits, old decode against new: +0.29-0.30 % in Jul 2025 CE, +0.27-0.28 % in Sep 2025 CE, +0.18 % in Oct 2025 CE runs
+- Hits, new decode relative to old: +0.29-0.30 % in Jul 2025 CE, +0.27-0.28 % in Sep 2025 CE, +0.18 % in Oct 2025 CE runs
   32 and 36 (whole runs), +0.29 % in DESY Dec 2025 run41 (its first two raw files). Hit times are unchanged.
 - Packets with no hit now have a status row (DESY Dec 2025 run41, first file: 15 such rows before, 518,751 after),
   which efficiency-like quantities need.
@@ -229,13 +232,17 @@ their `central` variant from the same older function; their `top` and `average` 
 ### 4.7 Event floors
 
 Step 12 ran with `--minimum_nevt 100`, so the headline quote uses tracks with at least 100 events, and the quote files
-carry the 100 and 300 thresholds. Main's defaults are now 300 (step 12) and 300/1000 (quote). Results meant to match
-main's floors should use the 300-event values.
+carry the 100 and 300 thresholds. Main's defaults are now 300 (step 12) and 300/1000 (quote), because a track's width
+reads low at few events: 0.91, 0.95 and 0.99 of its full-sample value at 100, 300 and 1000 events
+(`fixes_2026-09_quote_and_event_floor.md`). Use the 300-event values, or rerun main's `quote_resolution.py` at its
+defaults on the step-13 folders, for results on main's floors.
 
 ## 5. The December 2026 re-decode
 
-To have the trailer rule in every run of the four-board efficiency study, 206 runs (161 `.bin`, 45 `.dat`; 277,913
-raw files, 2.08 TB) are being decoded again with the PR #18 decoder at ce07eae5. It is decode and merge only, by its
+A four-board efficiency study needs the decoded hits of every board, and steps 4-8 removed those after the extract
+(the extracts hold three boards per combination and no event number). So the 206 runs of that study (161 `.bin`, 45
+`.dat`, among them DESY May 2026; 277,913 raw files, 2.08 TB) are being decoded again, with the PR #18 decoder at
+ce07eae5, which also brings the trailer rule to the `.dat` runs. It is decode and merge only, by its
 own driver (`production/redecode/redecode_daemon.py`), into its own output tree, with nothing removed. Checks per run:
 one hits file per raw file, every job exit 0, merged events equal decoded events.
 
@@ -243,8 +250,8 @@ By 2026-12-08: the 45 `.dat` runs complete; 61 of the 161 `.bin` runs complete. 
 also have a record from steps 4-8, events and rows are identical to that decode, as expected for a format the trailer
 rule does not touch.
 
-Packets lost by the DAQ show up as headers without a trailer ("packet(s) dropped" in the decoder output). Their share of
-all packets, per run:
+Packets cut short by the DAQ show up as headers without a trailer ("packet(s) dropped" in the decoder output). Their
+share of all packets, per run, in 34 of the 45 `.dat` runs (the 11 runs decoded first were not counted):
 
 | Campaign | Runs | Lost headers per run | Worst file |
 |---|---|---|---|
@@ -253,8 +260,9 @@ all packets, per run:
 | CERN SPS Jun 2026 H6 | 11 | 0.97-1.14 % | 1.27 % |
 
 A lost packet takes its hits with it. An efficiency that counts a missing packet as a miss reads low by up to the
-per-board loss, so Jun 2026 needs that class kept apart (the status rows show whether a board sent a packet). For
-comparison, the IRRAD 2026 beam loops lost 47-81 % of their headers in 16 of 19 loops probed.
+per-board loss, so Jun 2026 needs that class kept apart (the status rows show whether a board sent a packet). A different count for
+comparison: in the IRRAD 2026 H1 and F1 beam loops, 47-81 % of the packets lost their header, in 16 of 19 loops
+probed.
 
 The old-rule decodes of Oct 2025 CE and Jun 2026 that were kept in the group area were removed on 2026-12-08, after
 every re-decoded run was verified and every raw folder was checked complete. They can be remade from the raw files
@@ -270,7 +278,7 @@ All on LPC EOS (`root://cmseos.fnal.gov`):
 | Step-8 extracts | `/eos/uscms/store/user/lpcmtdstudies/murtazas/etroc_reanalysis_2026-11/<campaign>/<run>/extract/` for runs started from 2026-11-16, `/eos/uscms/store/user/murtazas/bias_scans_2026-11/<campaign>/<run>/extract/` before |
 | Steps 9-10 outputs | `/eos/uscms/store/user/murtazas/bias_scans_2026-11/c11/<campaign>/<run>/tracks/`, removed once the run is quoted |
 | Step-12 outputs | one tarball per run, `/eos/uscms/store/user/murtazas/bias_scans_2026-11/bootstrap_archive/mac3/<campaign>/` |
-| Step-13 folders and quotes | `final_<run>/` in the chain folders on `/uscms_data/d3/murtazas/bias_scans_mac{2,3,4}/chain/<campaign>/`; copies for the campaigns archived so far (Oct 2025 CE and suitcase, DESY May 2025, DESY Dec 2025, Jun 2026) in `/eos/uscms/store/user/murtazas/etroc_tb_results/campaigns/<campaign>/step13/`, see that folder's README |
+| Step-13 folders and quotes | `final_<run>/` in the chain folders on `/uscms_data/d3/murtazas/bias_scans_mac{2,3,4}/chain/<campaign>/` (one folder per chain driver: mac2 Jun 2026, mac4 the DESY May 2025 first pass, mac3 everything else; `c11` is the chain version). The results archive `/eos/uscms/store/user/murtazas/etroc_tb_results/` holds the earlier subset and pilot quotes, not these |
 | Re-decode (section 5) | `/eos/uscms/store/user/lpcmtdstudies/murtazas/etroc_reanalysis_2026-11/eff_redecode_2026-12/<campaign>/<run>/` (`hits/`, `merged_n<k>/`, `status/`) |
 
 Per-file hits and merged files of steps 4-5 were removed after each run's extract was verified; the raw files are
@@ -294,8 +302,10 @@ python submit/lpc/submit_extract_events_by_path_lpc.py -d <merged folder> -t tra
 ```
 
 Then steps 9-13 as in the README, with `submit/lpc/submit_apply_tdc_cuts_lpc.py` and
-`submit/lpc/submit_bootstrap_lpc.py` for steps 10 and 12. Drop `--dryrun` to submit. These scripts and main's step
-files give the production results except where section 3 lists a difference.
+`submit/lpc/submit_bootstrap_lpc.py` for steps 10 and 12; to match the production add `--minimum_nevt 100` at step 12
+and `--nevt-standard 100 --nevt-conservative 300` at step 13b. Drop `--dryrun` to submit. Step 12's resampling is not
+seeded, so a rerun gives statistically equivalent step-12 outputs, not identical ones; section 3 lists the other
+differences from the production.
 
 ### 7.2 Decoding the old way
 
