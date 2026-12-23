@@ -113,6 +113,11 @@ def convert_to_time(df: pd.DataFrame, all_roles: dict[str, int]) -> pd.DataFrame
     Steps 11-13 only use toa_*/tot_*/HasNeighbor_*/trackNeighbor (or just
     row counts) and ignore extra columns, so this is purely additive.
     """
+    if df.empty:
+        # Every row was cut upstream: apply_raw_tdc_cuts() then returns a frame with no
+        # columns, so there is no 'file' to group by. Empty in, empty out.
+        return pd.DataFrame()
+
     processed_chunks = []
 
     # Group by 'file' to handle calibration drifts between data runs
