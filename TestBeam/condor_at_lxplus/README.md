@@ -3,6 +3,9 @@
 Decodes, selects, and fits ETROC test-beam data using HTCondor batch jobs on lxplus.
 Steps 4, 8, 10, and 12 submit condor jobs (`submit/`); the rest run locally (`core/`, `utils/`).
 
+The 2026 full-statistics re-analysis on the Fermilab LPC pool, which versions ran and how they differ from this
+README: [docs/lpc_reanalysis_2026.md](docs/lpc_reanalysis_2026.md).
+
 ## Repository layout
 
 | Path | Contents |
